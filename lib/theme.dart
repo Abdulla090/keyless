@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
-const accent = Color(0xFFFF6B4A);
+const accent = Color(0xFF10B981);
 
 /// Room around the content of every screen.
 const gutter = 20.0;
 
-ThemeData keylessTheme(Brightness b) {
+ThemeData keylessTheme(Brightness b, {String uiLang = 'ckb'}) {
   final light = b == Brightness.light;
-  final ink = light ? const Color(0xFF17181C) : const Color(0xFFF2F1EE);
-  final ground = light ? const Color(0xFFF6F5F2) : const Color(0xFF111215);
-  final card = light ? Colors.white : const Color(0xFF1C1D22);
-  final quiet = light ? const Color(0xFF65666D) : const Color(0xFF9FA0A8);
-  final line = light ? const Color(0xFFE4E2DD) : const Color(0xFF2C2D33);
+  final ink = light ? const Color(0xFF131B18) : const Color(0xFFF1F5F3);
+  final ground = light ? const Color(0xFFF4F6F5) : const Color(0xFF0E1311);
+  final card = light ? Colors.white : const Color(0xFF161D1A);
+  final quiet = light ? const Color(0xFF5D6A65) : const Color(0xFF94A39D);
+  final line = light ? const Color(0xFFDDE3E0) : const Color(0xFF25302B);
   final scheme = ColorScheme.fromSeed(seedColor: accent, brightness: b).copyWith(
     primary: ink,
     onPrimary: ground,
-    secondary: light ? const Color(0xFFC63F20) : accent,
-    onSecondary: light ? Colors.white : const Color(0xFF17181C),
+    secondary: light ? const Color(0xFF047857) : accent,
+    onSecondary: light ? Colors.white : const Color(0xFF0E1311),
     surface: ground,
     onSurface: ink,
     onSurfaceVariant: quiet,
@@ -28,19 +28,33 @@ ThemeData keylessTheme(Brightness b) {
     outlineVariant: line,
     surfaceTint: Colors.transparent,
   );
-  final t = ThemeData(colorScheme: scheme, fontFamily: 'InstrumentSans', scaffoldBackgroundColor: ground);
+  final isCkb = uiLang != 'en';
+  final primaryFont = isCkb ? 'Vazirmatn' : 'InstrumentSans';
+  final fallbackFonts = isCkb ? const ['InstrumentSans'] : const ['Vazirmatn'];
+  final t = ThemeData(
+    colorScheme: scheme,
+    fontFamily: primaryFont,
+    fontFamilyFallback: fallbackFonts,
+    scaffoldBackgroundColor: ground,
+  );
   TextStyle w(TextStyle? s, double weight, {double? size, double? height, double? spacing}) =>
-      s!.copyWith(fontVariations: [FontVariation('wght', weight)], fontSize: size, height: height, letterSpacing: spacing ?? 0);
+      s!.copyWith(
+        fontVariations: [FontVariation('wght', weight)],
+        fontSize: size,
+        height: height,
+        letterSpacing: isCkb ? 0 : (spacing ?? 0),
+        fontFamilyFallback: fallbackFonts,
+      );
   final text = t.textTheme;
   return t.copyWith(
     textTheme: text.copyWith(
-      displaySmall: w(text.displaySmall, 600, size: 34, height: 1.12, spacing: -.8),
-      headlineSmall: w(text.headlineSmall, 600, size: 24, height: 1.2, spacing: -.4),
-      titleMedium: w(text.titleMedium, 600, size: 16, height: 1.3),
-      titleSmall: w(text.titleSmall, 600, size: 14, height: 1.3),
-      bodyLarge: w(text.bodyLarge, 400, size: 16, height: 1.45),
-      bodyMedium: w(text.bodyMedium, 400, size: 14.5, height: 1.45),
-      bodySmall: w(text.bodySmall, 400, size: 13, height: 1.4),
+      displaySmall: w(text.displaySmall, 600, size: 34, height: 1.2, spacing: -.8),
+      headlineSmall: w(text.headlineSmall, 600, size: 24, height: 1.25, spacing: -.4),
+      titleMedium: w(text.titleMedium, 600, size: 16, height: 1.35),
+      titleSmall: w(text.titleSmall, 600, size: 14, height: 1.35),
+      bodyLarge: w(text.bodyLarge, 400, size: 16, height: 1.5),
+      bodyMedium: w(text.bodyMedium, 400, size: 14.5, height: 1.5),
+      bodySmall: w(text.bodySmall, 400, size: 13, height: 1.45),
       labelLarge: w(text.labelLarge, 600, size: 15),
     ),
     appBarTheme: AppBarTheme(
@@ -60,12 +74,12 @@ ThemeData keylessTheme(Brightness b) {
       contentPadding: const EdgeInsets.all(16),
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: line)),
       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: line)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: ink, width: 1.5)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: accent, width: 1.5)),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
     switchTheme: SwitchThemeData(
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ink : line),
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? ground : quiet),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? accent : line),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : quiet),
       trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -110,7 +124,7 @@ class Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 28, 0, 10),
+    padding: const EdgeInsetsDirectional.fromSTEB(4, 28, 0, 10),
     child: Row(
       children: [
         Expanded(

@@ -23,16 +23,19 @@ class Prefs {
   Prefs(Map<Object?, Object?> m)
     : enabled = m['enabled']! as bool,
       removeFillers = m['removeFillers']! as bool,
+      normalizeKurdish = (m['normalizeKurdish'] as bool?) ?? true,
       livePreview = m['livePreview']! as bool,
       haptics = m['haptics']! as bool,
       keepHistory = m['keepHistory']! as bool,
       setupDone = m['setupDone']! as bool,
+      uiLang = (m['uiLang'] as String?) ?? 'ckb',
       bubbleScale = m['bubbleScale']! as double,
       version = m['version']! as String,
       languages = (m['languages']! as List).cast<String>(),
       words = (m['words']! as List).cast<String>();
 
-  final bool enabled, removeFillers, livePreview, haptics, keepHistory, setupDone;
+  final bool enabled, removeFillers, normalizeKurdish, livePreview, haptics, keepHistory, setupDone;
+  final String uiLang;
   final double bubbleScale;
   final String version;
   final List<String> languages, words;
@@ -42,12 +45,16 @@ class Dictation {
   Dictation(Map<Object?, Object?> m)
     : id = m['id']! as int,
       text = m['text']! as String,
-      app = m['app']! as String;
+      app = m['app']! as String,
+      lang = (m['lang'] as String?) ?? 'ku-Sorani';
 
   final int id;
-  final String text, app;
+  final String text, app, lang;
 
   DateTime get at => DateTime.fromMillisecondsSinceEpoch(id);
+
+  bool get isRtl =>
+      lang == 'ku-Sorani' || lang == 'ckb' || lang.startsWith('ar') || lang.startsWith('fa') || lang.startsWith('he') || lang.startsWith('ur');
 }
 
 class Language {
@@ -155,7 +162,8 @@ class Device extends ChangeNotifier {
   /// The names of the chosen languages.
   String get languageNames {
     final chosen = prefs?.languages ?? const [];
-    final names = {for (final p in packs) for (final l in p.languages) l.code: l.name};
-    return chosen.map((c) => names[c] ?? c).join(', ');
+    final ckb = (prefs?.uiLang ?? 'ckb') != 'en';
+    final names = {for (final p in packs) for (final l in p.languages) l.code: (ckb && l.native.isNotEmpty ? l.native : l.name)};
+    return chosen.map((c) => names[c] ?? c).join('، ');
   }
 }

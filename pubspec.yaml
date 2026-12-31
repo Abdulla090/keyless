@@ -4,7 +4,7 @@ publish_to: 'none'
 version: 1.0.0+2
 
 environment:
-  sdk: ^3.14.4
+  sdk: ^3.14.0
 
 dependencies:
   flutter:
@@ -20,8 +20,12 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/fonts/Vazirmatn-OFL.txt
     - native/vendor/tinyasr/LICENSE
   fonts:
     - family: InstrumentSans
       fonts:
         - asset: assets/fonts/InstrumentSans.ttf
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn.ttf

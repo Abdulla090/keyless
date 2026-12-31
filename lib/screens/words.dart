@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../device.dart';
+import '../strings.dart';
 import '../theme.dart';
 
 /// Names and terms the recogniser should lean towards.
@@ -37,19 +38,17 @@ class _WordsScreenState extends State<WordsScreen> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Your words')),
-      body: ListenableBuilder(
-        listenable: widget.device,
-        builder: (context, _) {
-          final words = widget.device.prefs!.words;
-          return ListView(
+    return ListenableBuilder(
+      listenable: widget.device,
+      builder: (context, _) {
+        final str = Strings(widget.device.prefs!.uiLang);
+        final words = widget.device.prefs!.words;
+        return Scaffold(
+          appBar: AppBar(title: Text(str.yourWords)),
+          body: ListView(
             padding: EdgeInsets.fromLTRB(gutter, 4, gutter, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
-              Text(
-                'Add names and unusual words, spelled the way you want them. Keyless will recognise them more often. Up to $_max.',
-                style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant),
-              ),
+              Text(str.wordsIntro(_max), style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant)),
               const SizedBox(height: 16),
               TextField(
                 controller: _text,
@@ -58,9 +57,9 @@ class _WordsScreenState extends State<WordsScreen> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _add(words),
                 decoration: InputDecoration(
-                  hintText: 'A name or a word',
+                  hintText: str.wordHint,
                   counterText: '',
-                  suffixIcon: IconButton(tooltip: 'Add', icon: const Icon(Icons.add_rounded), onPressed: () => _add(words)),
+                  suffixIcon: IconButton(tooltip: str.add, icon: const Icon(Icons.add_rounded), onPressed: () => _add(words)),
                 ),
               ),
               const SizedBox(height: 16),
@@ -69,10 +68,10 @@ class _WordsScreenState extends State<WordsScreen> {
                   children: [
                     for (final w in words)
                       ListTile(
-                        contentPadding: const EdgeInsets.only(left: 16, right: 4),
+                        contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 4),
                         title: Text(w, style: t.bodyLarge),
                         trailing: IconButton(
-                          tooltip: 'Remove $w',
+                          tooltip: str.removeWord(w),
                           icon: const Icon(Icons.close_rounded, size: 20),
                           onPressed: () => widget.device.set('words', [...words]..remove(w)),
                         ),
@@ -80,9 +79,9 @@ class _WordsScreenState extends State<WordsScreen> {
                   ],
                 ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 }

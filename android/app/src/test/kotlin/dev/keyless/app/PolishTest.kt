@@ -71,4 +71,26 @@ class PolishTest {
         assertTrue(Fields.multiline(0x20001))
         assertFalse(Fields.multiline(0x1))
     }
+
+    @Test fun soraniNormalization() {
+        assertEquals("سڵاو، کاکە ی؟", clean("سڵاو, كاكە ي؟...", "ku-Sorani", true, true))
+        assertEquals("چۆنیت؟ باشم", clean("چۆنيت ? باشم", "ku-Sorani", true, true))
+        assertEquals("hello, world?", clean("hello, world?", "ku-Sorani", true, true))
+        assertEquals("سڵاو، كاكە", clean("سڵاو، كاكە", "ku-Sorani", true, false))
+    }
+
+    @Test fun soraniSpacing() {
+        assertEquals("سڵاو، چۆنیت؟", fit("سڵاو، چۆنیت؟", "ku-Sorani", "", "", true))
+        assertEquals(" باشم.", fit("باشم.", "ku-Sorani", "سڵاو،", "", true))
+        assertEquals("؟", fit("؟", "ku-Sorani", "چۆنیت", "", true))
+        assertEquals("،", fit("،", "ku-Sorani", "سڵاو", "", true))
+    }
+
+    @Test fun kurmanjiCleanupAndRtl() {
+        assertEquals("Silav çawa'yî?", clean("  Silav çawa’yî ?…  ", "ku-Kurmanji", true, true))
+        assertTrue(dev.keyless.app.speech.Polish.isRtl("ku-Sorani"))
+        assertTrue(dev.keyless.app.speech.Polish.isRtl("ar-IQ"))
+        assertFalse(dev.keyless.app.speech.Polish.isRtl("ku-Kurmanji"))
+        assertFalse(dev.keyless.app.speech.Polish.isRtl("en"))
+    }
 }

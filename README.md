@@ -1,100 +1,55 @@
-# Keyless
+# Keyless کوردی (Kurdish Sorani Edition)
 
-Speak instead of typing, in any Android app. A small mic button floats above the keyboard whenever one is open: tap it,
-talk, tap done, and the text is typed where the cursor is. Everything runs on the phone, with Telegram's
-[TinyASR](https://github.com/dkaraush/tinyasr).
+بە کوردیی سۆرانی (و کورمانجی) قسە بکە لە بری نووسین، لە هەموو ئەپێکی ئەندرۆیددا (تێلیگرام، واتساپ، فەیسبووک و هەمووان). دوگمەیەکی بچووکی مایک لەسەر کیبۆردەکەت دەردەکەوێت هەرکاتێک کیبۆرد بکرێتەوە. هەموو شتێک بە تەواوی **ئۆفلاین** لەسەر مۆبایلەکەت کاردەکات بە مۆدێلی [TinyASR](https://github.com/dkaraush/tinyasr)ی تێلیگرام.
 
-**[Join the beta](https://adarshdubey.com/keyless)** · **[Watch the video](https://www.youtube.com/watch?v=Zw8OnzXVzRs)**
+This is a Kurdish Sorani (Central Kurdish) fork of [inclinedadarsh/keyless](https://github.com/inclinedadarsh/keyless), pre-bundled with Telegram's Apache-2.0 **TinyASR Kurdish checkpoint (`ku.tzf`)** covering both **Kurdish Sorani (`کوردیی سۆرانی`)** and **Kurdish Kurmanji (`Kurmancî`)** offline out of the box.
 
-![Tap the mic button, talk, and the text is in the message](docs/dictation.png)
+## What's new in the Kurdish Sorani edition
 
-- **Private.** Your voice never leaves the phone. The internet is used only to download languages.
-- **Works in the keyboard you already have.** Tap the button, or hold it while you talk. Drag it wherever you like.
-- **75 languages.** English is built in; others are about 30 MB each. Choose several and Keyless tells them apart.
-- **Knows your words.** Add names and terms it should recognise.
-- **Stays away** from passwords and number fields.
+- **Bundled Kurdish offline model (`ku.tzf.packed`)**: Pinned to Apache-2.0 Hugging Face revision `0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239` (SHA-256 `142e1985f19571e75761fecd7d40d27d67f6c21090e4245cdebbb28205b08ae8`, 35.1 MiB). Both **Sorani (`ku-Sorani`)** and **Kurmanji (`ku-Kurmanji`)** work immediately with zero download.
+- **Instant dialect switcher**: One-tap segmented switch right on the Home screen — `سۆرانی` (Sorani) | `Kurmancî` (Kurmanji) | `هەردووکیان` (Auto-detect offline via TinyLID).
+- **Full Kurdish Sorani RTL UI + English toggle**: Localized UI in Sorani (`ckb`, RTL) using **Vazirmatn** variable font (SIL OFL 1.1) paired with Instrument Sans for Latin glyphs, with a 1-tap toggle to English in Settings.
+- **Kurdish Sorani text normalization (`Polish.kt`)**: Converts Arabic `ي`/`ى` → Kurdish `ی`, Arabic `ك` → Kurdish `ک`, removes stray tatweel/BOM, turns ASCII `,`/`?`/`;` into Kurdish `،`/`؟`/`؛` next to Arabic-script characters (while preserving English/number punctuation), cleans spaces before punctuation, and supports RTL spacing in `fit()`.
+- **Dynamic RTL live preview & history**: The floating bubble preview card, Try It field, custom vocabulary screen, and history list automatically render Sorani RTL and Kurmanji/English LTR.
+- **Side-by-side installable**: Uses `applicationId = "dev.keyless.sorani"` so it installs alongside upstream Keyless without conflict.
+- **Downloadable extra languages**: English, Arabic, Persian, Turkish, and 70+ other languages remain 1-tap downloadable from the pinned Hugging Face revision and SHA-256 verified against `packs.json`.
 
-## Install
+## Setup on Android
 
-Keyless is in beta on Google Play, for Android 11 or newer on a 64-bit ARM phone. **Start at
-[adarshdubey.com/keyless](https://adarshdubey.com/keyless)**, which has the full guide and help if something goes wrong.
+Requires Android 11 (API 30) or newer on a 64-bit ARM (`arm64-v8a`) phone.
 
-In short, do these in order, with the Google account the Play Store uses on your phone:
-
-1. Open the [Google Group page](https://groups.google.com/g/keyless/about), tap "Join group" and confirm. If you
-   don't see that button, sign in first. Once you've joined, Google may say you don't have permission to access the
-   content. That's fine, you're in: go on to step 2.
-2. Open the [beta page](https://play.google.com/apps/testing/com.infiniteants.keyless) on Google Play and tap "Become a
-   tester".
-3. [Install Keyless](https://play.google.com/store/apps/details?id=com.infiniteants.keyless) from your phone. Updates
-   arrive through Google Play.
-
-Please keep it installed and stay in the beta for at least 14 days, using it a few times a week.
-
-Then set it up:
-
-1. Open Keyless and allow the microphone.
-2. Tap "Open settings", read the page and tap "Agree". In the list, tap Keyless, switch it on and tap "Allow".
-3. Open any chat, tap the text box, tap the mic button, talk, and tap the check.
-
-If Google Play says "App not available" or "Item not found", check that you used the same account for every step. If you
-have only just joined, wait a while and try again.
-
-**Already have the APK from GitHub?** It is a separate app, so the beta won't replace it. Uninstall it, or you'll have
-two mic buttons. Its settings and history go with it.
-
-Found something broken or confusing? [Open an issue](https://github.com/inclinedadarsh/keyless/issues) with your phone
-model and the app you were typing in.
-
-## Build
-
-Only Docker is needed. The first run builds the toolchain image (Flutter, Android SDK and NDK, Rust).
-
-```bash
-tool/build                          # dist/keyless.apk, for phones
-adb install -r dist/keyless.apk
-```
-
-`tool/build --x86` also builds for the emulator. `tool/dev <command>` runs anything in the toolchain, for example
-`tool/dev flutter analyze`.
-
-The first build makes the signing key: `android/keyless.jks` and `android/key.properties`. They are not checked in. Keep
-them: without them, a new build can't update an installed app.
+1. Install the APK (`dist/keyless-kurdish-sorani.apk`).
+2. Allow **Microphone** permission.
+3. Enable **Keyless کوردی** in **Accessibility** settings (if sideloaded on Android 13+, tap the three dots in App Info → **Allow restricted settings** first).
+4. Open Telegram, WhatsApp, Facebook, or any app with a keyboard, tap the floating mic button above your keyboard, speak Kurdish, and tap the checkmark.
 
 ## Tests
 
 ```bash
-tool/dev flutter test                                                  # screens
-tool/dev bash -c 'cd android && ./gradlew :app:testDebugUnitTest'    # text clean-up
-cd native && cargo test --release                                      # engine
+flutter analyze
+flutter test                                    # UI, RTL, dialect switcher, words, downloads
+cd android && ./gradlew :app:testDebugUnitTest  # Kurdish Sorani normalization, spacing, fields
+cd native && cargo test --release               # TinyASR Rust wrapper
 ```
 
-`native/engine/examples/eval.rs` measures accuracy over a list of recordings, `bench.rs` the cost on a device.
+## Build
 
-## How it works
+Requires Flutter, Android SDK + NDK, and Rust with `aarch64-linux-android` target (or Docker via `tool/build`):
 
-| Part | Where |
-| --- | --- |
-| Notices the keyboard, runs a dictation from tap to text | `android/.../bubble/KeylessService.kt` |
-| The button and the recording pill | `android/.../bubble/Bubble.kt` |
-| Types into the field | `android/.../bubble/Inserter.kt` |
-| Microphone, engine thread, language packs, text clean-up | `android/.../speech/` |
-| TinyASR behind JNI | `native/engine/` |
-| The app's screens | `lib/` |
+```bash
+cd native
+cargo build --release --lib --target aarch64-linux-android --target-dir target/android
+mkdir -p ../android/app/src/main/jniLibs/arm64-v8a
+cp target/android/aarch64-linux-android/release/libkeyless_engine.so ../android/app/src/main/jniLibs/arm64-v8a/
+cd ..
+flutter build apk --release --target-platform android-arm64
+```
 
-- **One accessibility service does it all.** It sees the keyboard's window, draws the button as an accessibility overlay
-  (so no "display over other apps" permission) and may use the microphone while another app is in front. It reads no
-  screen content; for the field being typed in it asks for its type, and for the characters next to the cursor, to get
-  spaces and capitals right.
-- **Typing** goes through the same connection a keyboard uses (Android 13+). On Android 11 and 12 it sets the field's
-  text. When neither works, the text goes to the clipboard and the button says so. It is in the app's history too.
-- **Hidden** for passwords, numbers, phone numbers and dates, and on the lock screen.
-- **Transcription** runs sentence by sentence while you talk, so little is left to do at the end. The words shown while
-  you speak come from a second, rougher pass and are never what gets typed.
-- **Languages:** the English pack is in the app; the rest are downloaded from a pinned Hugging Face revision and checked
-  against `packs.json`. With several languages chosen, the first four seconds or so decide which one is spoken.
+## Attribution & Licence
 
-## Licence
+- Upstream app: [inclinedadarsh/keyless](https://github.com/inclinedadarsh/keyless) (MIT License)
+- Speech recognition & Kurdish model: [dkaraush/tinyasr](https://github.com/dkaraush/tinyasr) / [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Apache-2.0)
+- Voice activity detection: [Silero VAD](https://github.com/snakers4/silero-vad) (MIT)
+- Fonts: [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL OFL 1.1) and Instrument Sans (SIL OFL 1.1)
 
-Keyless is under the [MIT licence](LICENSE). It includes TinyASR and its models (Apache-2.0), Silero VAD (MIT) and
-Instrument Sans (SIL OFL 1.1).
+This fork is licensed under the [MIT License](LICENSE).

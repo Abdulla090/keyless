@@ -11,6 +11,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(['Instrument Sans'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    yield LicenseEntryWithLineBreaks(['Vazirmatn'], await rootBundle.loadString('assets/fonts/Vazirmatn-OFL.txt'));
     yield LicenseEntryWithLineBreaks(['TinyASR'], await rootBundle.loadString('native/vendor/tinyasr/LICENSE'));
     yield const LicenseEntryWithLineBreaks(['Silero VAD'], 'MIT License\n\nCopyright (c) 2020-present Silero Team\n\n$_mit');
   });
@@ -61,19 +62,27 @@ class _KeylessState extends State<Keyless> with WidgetsBindingObserver {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Keyless',
-    debugShowCheckedModeBanner: false,
-    scaffoldMessengerKey: _messenger,
-    theme: keylessTheme(Brightness.light),
-    darkTheme: keylessTheme(Brightness.dark),
-    home: ListenableBuilder(
-      listenable: widget.device,
-      builder: (context, _) => switch (widget.device.prefs) {
-        null => const Scaffold(),
-        Prefs(setupDone: false) => SetupScreen(widget.device),
-        _ => HomeScreen(widget.device),
-      },
-    ),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.device,
+    builder: (context, _) {
+      final uiLang = widget.device.prefs?.uiLang ?? 'ckb';
+      final isRtl = uiLang != 'en';
+      return MaterialApp(
+        title: 'Keyless کوردی',
+        debugShowCheckedModeBanner: false,
+        scaffoldMessengerKey: _messenger,
+        theme: keylessTheme(Brightness.light, uiLang: uiLang),
+        darkTheme: keylessTheme(Brightness.dark, uiLang: uiLang),
+        builder: (context, child) => Directionality(
+          textDirection: isRtl ? TextDirection.rtl : TextDirection.ltr,
+          child: child ?? const SizedBox.shrink(),
+        ),
+        home: switch (widget.device.prefs) {
+          null => const Scaffold(),
+          Prefs(setupDone: false) => SetupScreen(widget.device),
+          _ => HomeScreen(widget.device),
+        },
+      );
+    },
   );
 }

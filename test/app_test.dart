@@ -8,20 +8,34 @@ import 'package:material_ui/material_ui.dart';
 class FakePhone {
   final status = {'microphone': true, 'accessibility': true, 'running': true, 'battery': false};
   final settings = <String, Object>{
-    'enabled': true, 'removeFillers': true, 'livePreview': true, 'haptics': true, 'keepHistory': true, 'setupDone': true, //
-    'bubbleScale': 1.0, 'version': '1.0.0', 'languages': ['en'], 'words': <String>[],
+    'enabled': true,
+    'removeFillers': true,
+    'normalizeKurdish': true,
+    'livePreview': true,
+    'haptics': true,
+    'keepHistory': true,
+    'setupDone': true,
+    'uiLang': 'ckb',
+    'bubbleScale': 1.0,
+    'version': '1.0.0',
+    'languages': ['ku-Sorani'],
+    'words': <String>[],
   };
   List<Map<String, Object?>> history = [];
   final calls = <String>[];
 
-  Map<String, Object?> pack(String id, List<(String, String)> languages, {bool installed = false}) => {
-    'id': id, 'bytes': 32000000, 'bundled': id == 'en', 'installed': installed, 'got': null, //
-    'languages': [for (final (c, n) in languages) {'code': c, 'name': n, 'native': n}],
+  Map<String, Object?> pack(String id, List<(String, String, String)> languages, {bool installed = false, bool bundled = false}) => {
+    'id': id,
+    'bytes': 36787158,
+    'bundled': bundled,
+    'installed': installed,
+    'got': null,
+    'languages': [for (final (c, n, nat) in languages) {'code': c, 'name': n, 'native': nat}],
   };
 
   late final packs = [
-    pack('en', [('en', 'English')], installed: true),
-    pack('hi', [('hi', 'Hindi'), ('mr', 'Marathi')]),
+    pack('ku', [('ku-Sorani', 'Kurdish (Sorani)', 'کوردیی سۆرانی'), ('ku-Kurmanji', 'Kurdish (Kurmanji)', 'Kurmancî')], installed: true, bundled: true),
+    pack('en-ru-uk', [('en', 'English', 'English')]),
   ];
 
   void send(String what, [Object? value]) => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
@@ -77,71 +91,83 @@ void main() {
     phone.settings['setupDone'] = false;
     phone.status['accessibility'] = phone.status['running'] = false;
     await open(t);
-    final start = find.widgetWithText(FilledButton, 'Start using Keyless');
+    final start = find.widgetWithText(FilledButton, 'دەستپێکردن بە Keyless کوردی');
     expect(t.widget<FilledButton>(start).onPressed, isNull);
     phone.status['accessibility'] = phone.status['running'] = true;
     phone.send('service');
     await t.pumpAndSettle();
     await t.tap(start);
     await t.pumpAndSettle();
-    expect(find.text('Try it'), findsOneWidget);
+    expect(find.text('تاقی بکەرەوە'), findsOneWidget);
+  });
+
+  testWidgets('dialect switcher toggles Sorani, Kurmanji, and Auto offline', (t) async {
+    await open(t);
+    await t.tap(find.text('Kurmancî'));
+    await t.pumpAndSettle();
+    expect(phone.settings['languages'], ['ku-Kurmanji']);
+    await t.tap(find.text('هەردووکیان'));
+    await t.pumpAndSettle();
+    expect(phone.settings['languages'], ['ku-Sorani', 'ku-Kurmanji']);
+    await t.tap(find.text('سۆرانی'));
+    await t.pumpAndSettle();
+    expect(phone.settings['languages'], ['ku-Sorani']);
   });
 
   testWidgets('home says what is missing', (t) async {
     phone.status['running'] = false;
     await open(t);
-    expect(find.textContaining('Android has stopped it'), findsOneWidget);
-    expect(find.text('Microphone'), findsNothing);
+    expect(find.textContaining('ئەندرۆید ڕایگرتووە'), findsOneWidget);
+    expect(find.text('مایکرۆفۆن'), findsNothing);
   });
 
   testWidgets('history shows, and clears only after asking', (t) async {
     phone.history = [
-      {'id': DateTime.now().millisecondsSinceEpoch, 'text': 'See you at six.', 'app': 'Messages', 'lang': 'en', 'seconds': 2.0},
+      {'id': DateTime.now().millisecondsSinceEpoch, 'text': 'سڵاو، چۆنیت؟', 'app': 'Telegram', 'lang': 'ku-Sorani', 'seconds': 2.0},
     ];
     await open(t);
-    expect(find.text('See you at six.'), findsOneWidget);
-    expect(find.textContaining('Messages'), findsOneWidget);
-    await t.tap(find.text('Clear'));
+    expect(find.text('سڵاو، چۆنیت؟'), findsOneWidget);
+    expect(find.textContaining('Telegram'), findsOneWidget);
+    await t.tap(find.text('سڕینەوە'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Cancel'));
+    await t.tap(find.text('پاشگەزبوونەوە'));
     await t.pumpAndSettle();
-    expect(find.text('See you at six.'), findsOneWidget);
-    await t.tap(find.text('Clear'));
+    expect(find.text('سڵاو، چۆنیت؟'), findsOneWidget);
+    await t.tap(find.text('سڕینەوە'));
     await t.pumpAndSettle();
-    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('Clear')));
+    await t.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('سڕینەوە')));
     await t.pumpAndSettle();
-    expect(find.text('See you at six.'), findsNothing);
+    expect(find.text('سڵاو، چۆنیت؟'), findsNothing);
   });
 
   testWidgets('choosing a language downloads its pack; the last one stays', (t) async {
     await open(t);
-    await t.tap(find.byTooltip('Settings'));
+    await t.tap(find.byTooltip('ڕێکخستنەکان'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Languages'));
+    await t.tap(find.text('زمانەکان'));
     await t.pumpAndSettle();
-    await t.tap(find.text('English').first);
+    await t.tap(find.text('کوردیی سۆرانی').first);
     await t.pump();
-    expect(find.text('Keep at least one language.'), findsOneWidget);
-    await t.tap(find.text('Hindi'));
+    expect(find.text('لانیکەم یەک زمان بهێڵەوە.'), findsOneWidget);
+    await t.tap(find.text('English'));
     await t.pumpAndSettle();
-    expect(phone.calls, contains('download hi'));
-    expect(phone.settings['languages'], ['en', 'hi']);
-    expect(find.text('Download 32 MB'), findsOneWidget);
+    expect(phone.calls, contains('download en-ru-uk'));
+    expect(phone.settings['languages'], ['ku-Sorani', 'en']);
   });
 
   testWidgets('words are added once and removed', (t) async {
     await open(t);
-    await t.tap(find.byTooltip('Settings'));
+    await t.tap(find.byTooltip('ڕێکخستنەکان'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Your words'));
+    await t.tap(find.text('وشەکانی تۆ'));
     await t.pumpAndSettle();
     for (var i = 0; i < 2; i++) {
-      await t.enterText(find.byType(TextField), '  Adarsh ');
+      await t.enterText(find.byType(TextField), '  هەولێر ');
       await t.testTextInput.receiveAction(TextInputAction.done);
       await t.pumpAndSettle();
     }
-    expect(phone.settings['words'], ['Adarsh']);
-    await t.tap(find.byTooltip('Remove Adarsh'));
+    expect(phone.settings['words'], ['هەولێر']);
+    await t.tap(find.byTooltip('سڕینەوەی هەولێر'));
     await t.pumpAndSettle();
     expect(phone.settings['words'], isEmpty);
   });
@@ -153,7 +179,7 @@ void main() {
     phone.settings['setupDone'] = true;
     phone.send('settings');
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Settings'));
+    await t.tap(find.byTooltip('ڕێکخستنەکان'));
     await t.pumpAndSettle();
     await t.drag(find.byType(ListView), const Offset(0, -900));
     await t.pumpAndSettle();

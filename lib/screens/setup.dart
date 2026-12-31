@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../device.dart';
+import '../strings.dart';
 import '../theme.dart';
 
 /// The permissions, one after the other, each with its reason.
@@ -14,21 +15,26 @@ class SetupScreen extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final c = Theme.of(context).colorScheme;
     final s = device.status;
+    final str = Strings(device.prefs?.uiLang ?? 'ckb');
     return Scaffold(
       body: SafeArea(
         child: Column(
           children: [
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(gutter, 40, gutter, 24),
+                padding: const EdgeInsets.fromLTRB(gutter, 32, gutter, 24),
                 children: [
-                  Text('Speak instead\nof typing.', style: t.displaySmall),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Keyless adds a mic button above your keyboard, in every app. Your speech is turned into text on this phone and is never sent anywhere.',
-                    style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => device.set('uiLang', str.ckb ? 'en' : 'ckb'),
+                      child: Text(str.ckb ? 'English' : 'کوردی'),
+                    ),
                   ),
-                  const SizedBox(height: 32),
+                  Text(str.setupTitle, style: t.displaySmall),
+                  const SizedBox(height: 12),
+                  Text(str.setupIntro, style: t.bodyLarge!.copyWith(color: c.onSurfaceVariant)),
+                  const SizedBox(height: 28),
                   SetupSteps(device),
                 ],
               ),
@@ -39,7 +45,7 @@ class SetupScreen extends StatelessWidget {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: s.microphone && s.accessibility ? () => device.set('setupDone', true) : null,
-                  child: const Text('Start using Keyless'),
+                  child: Text(str.startButton),
                 ),
               ),
             ),
@@ -60,37 +66,39 @@ class SetupSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = device.status;
+    final str = Strings(device.prefs?.uiLang ?? 'ckb');
     final stuck = s.accessibility && !s.running;
     return Panel(
       children: [
         if (!onlyMissing || !s.microphone)
           _Step(
             icon: Icons.mic_none_rounded,
-            title: 'Microphone',
-            body: 'Used only between your tap on the button and your tap on done.',
+            title: str.micTitle,
+            body: str.micBody,
             done: s.microphone,
-            action: 'Allow',
+            doneLabel: str.done,
+            action: str.allow,
             onTap: device.askMicrophone,
           ),
         if (!onlyMissing || !s.accessibility || stuck)
           _Step(
             icon: Icons.keyboard_alt_outlined,
-            title: 'Accessibility',
-            body: stuck
-                ? 'It is switched on, but Android has stopped it. Switch Keyless off and on again.'
-                : 'Lets Keyless notice your keyboard opening, show its button, and type for you. It does not read your screen and stays away from passwords.',
+            title: str.accessTitle,
+            body: stuck ? str.accessStuck : str.accessBody,
             done: s.accessibility && !stuck,
-            action: 'Open settings',
+            doneLabel: str.done,
+            action: str.openSettings,
             onTap: device.openAccessibility,
             extra: s.accessibility ? null : _Greyed(device),
           ),
         if (!onlyMissing)
           _Step(
             icon: Icons.battery_charging_full_rounded,
-            title: 'Keep it running (optional)',
-            body: 'Some phones stop apps to save battery. This asks yours to leave Keyless on.',
+            title: str.batteryTitle,
+            body: str.batteryBody,
             done: s.battery,
-            action: 'Allow',
+            doneLabel: str.done,
+            action: str.allow,
             onTap: device.askBattery,
           ),
       ],
@@ -99,10 +107,19 @@ class SetupSteps extends StatelessWidget {
 }
 
 class _Step extends StatelessWidget {
-  const _Step({required this.icon, required this.title, required this.body, required this.done, required this.action, required this.onTap, this.extra});
+  const _Step({
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.done,
+    required this.doneLabel,
+    required this.action,
+    required this.onTap,
+    this.extra,
+  });
 
   final IconData icon;
-  final String title, body, action;
+  final String title, body, doneLabel, action;
   final bool done;
   final VoidCallback onTap;
   final Widget? extra;
@@ -135,8 +152,8 @@ class _Step extends StatelessWidget {
           ),
           if (done)
             Padding(
-              padding: const EdgeInsets.only(left: 12),
-              child: Icon(Icons.check_circle_rounded, color: c.primary, semanticLabel: 'Done'),
+              padding: const EdgeInsetsDirectional.only(start: 12),
+              child: Icon(Icons.check_circle_rounded, color: accent, semanticLabel: doneLabel),
             ),
         ],
       ),
@@ -151,45 +168,41 @@ class _Greyed extends StatelessWidget {
   final Device device;
 
   @override
-  Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), alignment: Alignment.centerLeft),
-    onPressed: () => showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) {
-        final t = Theme.of(context).textTheme;
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('If Android says "Restricted setting"', style: t.headlineSmall),
-                const SizedBox(height: 12),
-                Text(
-                  'Android does this to apps that were not installed from a store.\n\n'
-                  '1. Try to switch Keyless on once, so that Android shows its message.\n'
-                  '2. Open Keyless\'s app info with the button below.\n'
-                  '3. Tap the three dots at the top right, then "Allow restricted settings".\n'
-                  '4. Come back and switch Keyless on.',
-                  style: t.bodyLarge,
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    device.openAppInfo();
-                  },
-                  child: const Text('Open app info'),
-                ),
-              ],
+  Widget build(BuildContext context) {
+    final str = Strings(device.prefs?.uiLang ?? 'ckb');
+    return TextButton(
+      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), alignment: AlignmentDirectional.centerStart),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) {
+          final t = Theme.of(context).textTheme;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(gutter, 0, gutter, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(str.restrictedTitle, style: t.headlineSmall),
+                  const SizedBox(height: 12),
+                  Text(str.restrictedBody, style: t.bodyLarge),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      device.openAppInfo();
+                    },
+                    child: Text(str.openAppInfo),
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
-    child: Text('Can\'t switch it on?', style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
-  );
+          );
+        },
+      ),
+      child: Text(str.cantSwitchOn, style: TextStyle(color: Theme.of(context).colorScheme.secondary)),
+    );
+  }
 }

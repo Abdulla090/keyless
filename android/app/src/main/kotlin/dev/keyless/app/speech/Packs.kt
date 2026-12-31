@@ -49,9 +49,9 @@ object Packs {
     fun of(lang: String) = all.first { p -> p.languages.any { it.code == lang } }
     fun installed(p: Pack) = p.bundled || File(dir, "${p.id}.tzf").exists()
 
-    /** The chosen languages whose pack is here, or English, which always is. */
+    /** The chosen languages whose pack is here, or Kurdish (Sorani), which always is. */
     fun usable(): List<String> =
-        Settings.languages.filter { l -> all.any { p -> installed(p) && p.languages.any { it.code == l } } }.ifEmpty { listOf("en") }
+        Settings.languages.filter { l -> all.any { p -> installed(p) && p.languages.any { it.code == l } } }.ifEmpty { listOf("ku-Sorani") }
 
     /** The pack's model as a plain file. */
     fun model(p: Pack): File = if (p.bundled) asset("${p.id}.tzf") else File(dir, "${p.id}.tzf")
@@ -148,7 +148,7 @@ object Packs {
         val p = all.first { it.id == id }
         if (p.bundled) return
         val gone = p.languages.map { it.code }.toSet()
-        Settings.set("languages", Settings.languages.filter { it !in gone }.ifEmpty { listOf("en") })
+        Settings.set("languages", Settings.languages.filter { it !in gone }.ifEmpty { listOf("ku-Sorani") })
         Speech.forget(id)
         File(dir, "$id.tzf").delete()
         Bus.send("packs")
