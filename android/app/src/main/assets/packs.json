@@ -204,7 +204,7 @@
    "id": "en-ru-uk",
    "bytes": 33400935,
    "sha256": "5215d4e6c90b9c119f1267862d83833ba5b6ea9c28c5df4ebefe4265e26f2f53",
-   "bundled": true,
+   "bundled": false,
    "languages": [
     {
      "code": "en",
@@ -450,7 +450,7 @@
    "id": "ku",
    "bytes": 36787158,
    "sha256": "142e1985f19571e75761fecd7d40d27d67f6c21090e4245cdebbb28205b08ae8",
-   "bundled": false,
+   "bundled": true,
    "languages": [
     {
      "code": "ku-Kurmanji",
@@ -460,7 +460,7 @@
     {
      "code": "ku-Sorani",
      "name": "Kurdish (Sorani)",
-     "native": "سۆرانی"
+     "native": "کوردیی سۆرانی"
     }
    ]
   },

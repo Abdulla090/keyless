@@ -22,9 +22,9 @@ object Speech {
      * Audio heard before the language is picked. Of 200 English and Hindi recordings, 4 s told all apart and 3 s all
      * but 5. An unsure pick waits for more, up to the second length.
      */
-    private const val DETECT_AFTER = 4 * RATE
-    private const val DETECT_BY = 8 * RATE
-    private const val SURE = .8f
+    private const val DETECT_AFTER = 3 * RATE
+    private const val DETECT_BY = 7 * RATE
+    private const val SURE = .78f
 
     /** The model takes ~120 MB; it goes once nobody has dictated for this long. */
     private const val IDLE_MS = 5 * 60_000L

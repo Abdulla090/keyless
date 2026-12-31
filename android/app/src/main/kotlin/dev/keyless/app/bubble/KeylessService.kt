@@ -26,6 +26,7 @@ import dev.keyless.app.MainActivity
 import dev.keyless.app.data.Bus
 import dev.keyless.app.data.History
 import dev.keyless.app.data.Settings
+import dev.keyless.app.speech.Packs
 import dev.keyless.app.speech.Polish
 import dev.keyless.app.speech.Recorder
 import dev.keyless.app.speech.Speech
@@ -190,10 +191,11 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
     // ---- A dictation ----
 
     override fun onStart(): Boolean {
+        val ckb = Settings.uiLang == "ckb"
         if (state == State.NOTICE) settle()
         if (state != State.IDLE) return false
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            notice("Keyless needs the microphone", "Allow") { openApp() }
+            notice(if (ckb) "پێویستی بە مایکرۆفۆنە" else "Keyless needs the microphone", if (ckb) "ڕێگەپێدان" else "Allow") { openApp() }
             return false
         }
         val t = Speech.Take(Settings.words) { if (state == State.LISTENING) bubble.setPreview(it) }
@@ -206,16 +208,19 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
             },
             onSilenced = {
                 silenced = it
-                if (state == State.LISTENING) bubble.setPreview(if (it) "Another app is using the microphone" else "")
+                if (state == State.LISTENING) {
+                    bubble.setPreview(if (it) (if (ckb) "ئەپێکی تر مایکرۆفۆن بەکاردەهێنێت" else "Another app is using the microphone") else "")
+                }
             },
             onError = { if (take === t) onDone() },
         )
         silenced = false
         loudest = 0f
         if (!r.start()) {
-            notice("The microphone is not available")
+            notice(if (ckb) "مایکرۆفۆن بەردەست نییە" else "The microphone is not available")
             return false
         }
+        bubble.setLanguage(t.lang ?: Packs.usable().first())
         Speech.begin(t)
         take = t
         recorder = r
@@ -243,6 +248,7 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
     override fun onDone() {
         if (state != State.LISTENING) return
         val t = take ?: return
+        val ckb = Settings.uiLang == "ckb"
         state = State.WORKING
         bubble.working()
         recorder?.stop()
@@ -250,17 +256,22 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
         take = null
         Speech.end(t) { r ->
             if (running !== this) return@end
-            if (r == null) return@end notice("Something went wrong. Try again.")
-            val text = Polish.clean(r.text, r.lang, Settings.removeFillers)
+            if (r == null) return@end notice(if (ckb) "هەڵەیەک ڕوویدا، دووبارە هەوڵبدەرەوە" else "Something went wrong. Try again.")
+            val text = Polish.clean(r.text, r.lang, Settings.removeFillers, Settings.normalizeKurdish)
             if (text.isEmpty()) {
-                return@end notice(if (silenced) "Another app was using the microphone" else if (loudest == 0f) "The microphone was silent" else "Didn't catch that")
+                val msg = when {
+                    silenced -> if (ckb) "ئەپێکی تر مایکرۆفۆن بەکاردەهێنێت" else "Another app was using the microphone"
+                    loudest == 0f -> if (ckb) "مایکرۆفۆن بێدەنگ بوو" else "The microphone was silent"
+                    else -> if (ckb) "گوێم لێ نەبوو" else "Didn't catch that"
+                }
+                return@end notice(msg)
             }
             val now = appInFront()
             if (Settings.keepHistory) History.add(text, nameOf(startedIn ?: now), r.lang, r.seconds)
             val moved = startedIn != null && now != null && now != startedIn
             if (moved || !mayType()) {
                 inserter.copy(text)
-                return@end notice("Copied, paste it where you like")
+                return@end notice(if (ckb) "کۆپی کرا، پەیستی بکە لە شوێنی مەبەست" else "Copied, paste it where you like")
             }
             inserter.insert(text, r.lang, editor) { typed ->
                 if (running !== this) return@insert
@@ -269,7 +280,7 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
                     settle()
                 } else {
                     inserter.copy(text)
-                    notice("Copied, long-press to paste")
+                    notice(if (ckb) "کۆپی کرا، دەست ڕابگرە بۆ پەیستکردن" else "Copied, long-press to paste")
                 }
             }
         }

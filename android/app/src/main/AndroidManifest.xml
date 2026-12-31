@@ -8,8 +8,9 @@
 
     <application
         android:name=".KeylessApp"
-        android:label="Keyless"
+        android:label="Keyless کوردی"
         android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:usesCleartextTraffic="false">

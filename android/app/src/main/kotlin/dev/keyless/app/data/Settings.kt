@@ -18,13 +18,15 @@ object Settings {
     }
 
     /** Languages to listen for; with several, the spoken one is detected. Never empty. */
-    val languages get() = list("languages", listOf("en")).ifEmpty { listOf("en") }
+    val languages get() = list("languages", listOf("ku-Sorani")).ifEmpty { listOf("ku-Sorani") }
     val words get() = list("words", emptyList())
     val enabled get() = p.getBoolean("enabled", true)
     val removeFillers get() = p.getBoolean("removeFillers", true)
+    val normalizeKurdish get() = p.getBoolean("normalizeKurdish", true)
     val livePreview get() = p.getBoolean("livePreview", true)
     val haptics get() = p.getBoolean("haptics", true)
     val keepHistory get() = p.getBoolean("keepHistory", true)
+    val uiLang get() = p.getString("uiLang", "ckb") ?: "ckb"
     val bubbleScale get() = p.getFloat("bubbleScale", 1f).coerceIn(.7f, 1.4f)
     val setupDone get() = p.getBoolean("setupDone", false)
 
@@ -39,7 +41,8 @@ object Settings {
     fun set(key: String, value: Any?) {
         val e = p.edit()
         when (key) {
-            "enabled", "removeFillers", "livePreview", "haptics", "keepHistory", "setupDone" -> e.putBoolean(key, value as Boolean)
+            "enabled", "removeFillers", "normalizeKurdish", "livePreview", "haptics", "keepHistory", "setupDone" -> e.putBoolean(key, value as Boolean)
+            "uiLang" -> e.putString(key, value as String)
             "bubbleScale" -> e.putFloat(key, (value as Number).toFloat())
             "languages", "words" -> e.putString(key, JSONArray(value as List<*>).toString())
             else -> throw IllegalArgumentException("no setting called $key")
@@ -49,8 +52,9 @@ object Settings {
     }
 
     fun all() = mapOf(
-        "enabled" to enabled, "removeFillers" to removeFillers, "livePreview" to livePreview, "haptics" to haptics,
-        "keepHistory" to keepHistory, "bubbleScale" to bubbleScale.toDouble(), "setupDone" to setupDone,
+        "enabled" to enabled, "removeFillers" to removeFillers, "normalizeKurdish" to normalizeKurdish,
+        "livePreview" to livePreview, "haptics" to haptics, "keepHistory" to keepHistory,
+        "uiLang" to uiLang, "bubbleScale" to bubbleScale.toDouble(), "setupDone" to setupDone,
         "languages" to languages, "words" to words,
     )
 }

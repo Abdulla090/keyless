@@ -132,10 +132,14 @@ class MainActivity : FlutterActivity() {
         micAnswer = null
         // Refused twice, Android no longer asks; only the settings page is left.
         if (!ok && grantResults.isNotEmpty() && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            val ckb = Settings.uiLang == "ckb"
             AlertDialog.Builder(this)
-                .setMessage("Android has stopped asking about the microphone. To allow it, open Permissions on the next screen.")
-                .setPositiveButton("Open settings") { _, _ -> startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, me())) }
-                .setNegativeButton("Not now", null)
+                .setMessage(
+                    if (ckb) "ئەندرۆید چیتر داوای مایکرۆفۆن ناکات. بۆ ڕێگەپێدان، بچۆ بۆ بەشی مۆڵەتەکان لە شاشەی داهاتوودا."
+                    else "Android has stopped asking about the microphone. To allow it, open Permissions on the next screen."
+                )
+                .setPositiveButton(if (ckb) "کردنەوەی ڕێکخستن" else "Open settings") { _, _ -> startActivity(Intent(ACTION_APPLICATION_DETAILS_SETTINGS, me())) }
+                .setNegativeButton(if (ckb) "ئێستا نا" else "Not now", null)
                 .show()
         }
     }

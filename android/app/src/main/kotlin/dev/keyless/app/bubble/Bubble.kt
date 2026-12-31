@@ -256,7 +256,18 @@ class Bubble(private val service: AccessibilityService, private val listener: Li
 
     fun setLevel(v: Float) = wave.push(v)
 
+    fun setLanguage(lang: String) {
+        val rtl = dev.keyless.app.speech.Polish.isRtl(lang)
+        card.textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+        card.gravity = if (rtl) Gravity.RIGHT else Gravity.LEFT
+    }
+
     fun setPreview(text: String) {
+        if (text.isNotEmpty()) {
+            val rtl = text.any { it.code in 0x0600..0x06FF }
+            card.textDirection = if (rtl) View.TEXT_DIRECTION_RTL else View.TEXT_DIRECTION_LTR
+            card.gravity = if (rtl) Gravity.RIGHT else Gravity.LEFT
+        }
         card.text = text
         card.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
@@ -415,7 +426,7 @@ class Bubble(private val service: AccessibilityService, private val listener: Li
 
     companion object {
         const val INK = 0xFF17181C.toInt()
-        const val ACCENT = 0xFFFF6B4A.toInt()
+        const val ACCENT = 0xFF10B981.toInt()
         private const val HOLD_MS = 350L
         private const val FLAGS = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
             WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED

@@ -7,6 +7,53 @@ object Polish {
     /** Scripts written without spaces between words. */
     private val UNSPACED = setOf("zh", "ja", "yue", "th", "lo", "km", "my")
 
+    /** Right-to-left languages supported by TinyASR. */
+    private val RTL_CODES = setOf("ku-Sorani", "ar", "fa", "he", "ur", "ps", "ckb")
+
+    private val SPACE_BEFORE_PUNCT = Regex("""\s+([,.!?;:،؟؛…])""")
+
+    fun isRtl(lang: String): Boolean {
+        val normalized = lang.trim()
+        return normalized in RTL_CODES || normalized.substringBefore('-') in setOf("ar", "fa", "he", "ur", "ps", "ckb")
+    }
+
+    /** Canonical Kurdish Sorani Unicode fixes (ي/ى -> ی, ك -> ک, stray tatweel/BOM, script-aware punctuation). */
+    fun normalizeSorani(input: String): String {
+        val sb = StringBuilder(input.length)
+        for (i in input.indices) {
+            val c = input[i]
+            when (c) {
+                '\u064A', '\u0649' -> sb.append('\u06CC') // Arabic Yeh / Alef Maksura -> Kurdish ی
+                '\u0643' -> sb.append('\u06A9')           // Arabic Kaf -> Kurdish ک
+                '\u0640', '\uFEFF' -> Unit                // Remove tatweel & BOM
+                ',' -> sb.append(if (hasArabicNeighbor(input, i)) '،' else ',')
+                '?' -> sb.append(if (hasArabicNeighbor(input, i)) '؟' else '?')
+                ';' -> sb.append(if (hasArabicNeighbor(input, i)) '؛' else ';')
+                else -> sb.append(c)
+            }
+        }
+        return sb.toString().replace(SPACE_BEFORE_PUNCT, "$1")
+    }
+
+    private fun isArabicScript(c: Char): Boolean {
+        val code = c.code
+        return code in 0x0600..0x06FF ||
+            code in 0x0750..0x077F ||
+            code in 0x08A0..0x08FF ||
+            code in 0xFB50..0xFDFF ||
+            code in 0xFE70..0xFEFF
+    }
+
+    private fun hasArabicNeighbor(s: String, idx: Int): Boolean {
+        var l = idx - 1
+        while (l >= 0 && s[l].isWhitespace()) l--
+        var r = idx + 1
+        while (r < s.length && s[r].isWhitespace()) r++
+        val prev = if (l >= 0) s[l] else null
+        val next = if (r < s.length) s[r] else null
+        return (prev != null && isArabicScript(prev)) || (next != null && isArabicScript(next))
+    }
+
     /** English words that never need a capital inside a sentence. */
     private val SMALL = setOf(
         "the", "a", "an", "and", "but", "or", "so", "because", "if", "when", "while", "that", "this", "these", "those", "it", "it's", "its",
@@ -16,11 +63,15 @@ object Polish {
     )
 
     /** Fixes that don't depend on where the text goes. */
-    fun clean(raw: String, lang: String, removeFillers: Boolean): String {
+    fun clean(raw: String, lang: String, removeFillers: Boolean, normalizeKurdish: Boolean = true): String {
         var s = raw.trim()
         if (lang == "en") {
             s = s.replace('«', '"').replace('»', '"')
             if (removeFillers) s = withoutFillers(s)
+        } else if (normalizeKurdish && (lang.equals("ku-Sorani", ignoreCase = true) || lang.equals("ckb", ignoreCase = true))) {
+            s = normalizeSorani(s)
+        } else if (normalizeKurdish && lang.equals("ku-Kurmanji", ignoreCase = true)) {
+            s = s.replace('’', '\'').replace('‘', '\'').replace("\uFEFF", "").replace(SPACE_BEFORE_PUNCT, "$1")
         }
         // The model marks a sentence it thinks was cut off; the person just stopped there.
         return s.removeSuffix("...").removeSuffix("…").trimEnd()
@@ -71,7 +122,7 @@ object Polish {
         if (!before.isNullOrEmpty()) {
             val last = before.last()
             if (lang == "en" && midSentence(before)) s = lowerFirst(s)
-            if (spaced && !last.isWhitespace() && last !in "([{\"'“‘«/-@#_" && s.first() !in ",.;:?!)]}”’»%\n") s = " $s"
+            if (spaced && !last.isWhitespace() && last !in "([{\"'“‘«/-@#_" && s.first() !in ",.;:?!،؛؟)]}”’»%\n") s = " $s"
         }
         if (spaced && !after.isNullOrEmpty() && after.first().isLetterOrDigit()) {
             // The sentence goes on after the cursor.
