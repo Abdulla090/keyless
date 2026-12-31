@@ -251,6 +251,24 @@ impl Models {
     fn eou(&self, turn: &[f32], lang: usize) -> Option<f32> {
         self.asr.full_head(turn, lang).1
     }
+
+    /// Direct full-context decode bypassing Silero VAD, used as a fallback for very short or quiet utterances.
+    pub fn transcribe_raw(&self, audio: &[f32], lang: &str, beam: usize) -> Result<Vec<Word>, String> {
+        let k = self.one_lang(lang)?;
+        if audio.len() < 4_800 {
+            return Ok(Vec::new());
+        }
+        let mut padded = audio.to_vec();
+        padded.resize(padded.len() + 6_400, 0.0);
+        let tokens = self.with_threads(|| self.asr.full(&padded, k, beam.max(1), false, None));
+        let ws = crate::text::words(&self.asr.pieces, &tokens, 0.0);
+        let info = &self.asr.langs[k];
+        let ws = crate::text::units(ws, info.units);
+        Ok(ws
+            .into_iter()
+            .map(|w| Word { text: crate::text::show_quotes(w.w, info), start: w.t as f32, end: w.te as f32, join: w.join })
+            .collect())
+    }
 }
 
 /// Session settings.

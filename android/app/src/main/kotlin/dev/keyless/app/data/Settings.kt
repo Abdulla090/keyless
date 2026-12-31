@@ -23,7 +23,7 @@ object Settings {
     val enabled get() = p.getBoolean("enabled", true)
     val removeFillers get() = p.getBoolean("removeFillers", true)
     val normalizeKurdish get() = p.getBoolean("normalizeKurdish", true)
-    val livePreview get() = p.getBoolean("livePreview", true)
+    val livePreview get() = p.getBoolean("livePreview", false)
     val haptics get() = p.getBoolean("haptics", true)
     val keepHistory get() = p.getBoolean("keepHistory", true)
     val uiLang get() = p.getString("uiLang", "ckb") ?: "ckb"

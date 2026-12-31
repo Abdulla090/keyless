@@ -49,9 +49,23 @@ impl Engine {
         } else {
             None
         };
-        Ok(Dictation { full, live, text: String::new(), shown: String::new(), open: String::new(), samples: 0, _models: models })
+        Ok(Dictation {
+            full,
+            live,
+            text: String::new(),
+            shown: String::new(),
+            open: String::new(),
+            samples: 0,
+            raw_fallback: Vec::new(),
+            lang: lang.to_string(),
+            beam,
+            _models: models,
+        })
     }
 }
+
+/// Maximum buffered audio kept for non-VAD fallback when Transcription has emitted no words yet (8 s = ~512 KB).
+const MAX_FALLBACK_SAMPLES: usize = 8 * SAMPLE_RATE as usize;
 
 /// One recording. `full` writes the text that is kept, sentence by sentence while the person is still speaking, so
 /// little is left to do at the end. `live` only feeds the preview.
@@ -62,6 +76,9 @@ pub struct Dictation {
     shown: String,
     open: String,
     samples: usize,
+    raw_fallback: Vec<f32>,
+    lang: String,
+    beam: usize,
     _models: Arc<Models>,
 }
 
@@ -69,9 +86,17 @@ impl Dictation {
     /// Hears more audio (16 kHz mono).
     pub fn push(&mut self, pcm: &[f32]) {
         self.samples += pcm.len();
+        if self.text.is_empty() && self.raw_fallback.len() < MAX_FALLBACK_SAMPLES {
+            let room = MAX_FALLBACK_SAMPLES - self.raw_fallback.len();
+            self.raw_fallback.extend_from_slice(&pcm[..pcm.len().min(room)]);
+        }
         self.full.push(pcm);
         while let Some(ws) = self.full.next() {
             append(&ws, &mut self.text);
+        }
+        if !self.text.is_empty() && !self.raw_fallback.is_empty() {
+            self.raw_fallback.clear();
+            self.raw_fallback.shrink_to_fit();
         }
         if let Some(s) = &mut self.live {
             for e in s.push(pcm) {
@@ -114,7 +139,17 @@ impl Dictation {
         while let Some(ws) = self.full.next() {
             append(&ws, &mut self.text);
         }
-        std::mem::take(&mut self.text).trim().to_string()
+        let mut out = std::mem::take(&mut self.text).trim().to_string();
+        if out.is_empty() && self.raw_fallback.len() >= 4_800 {
+            let rms = (self.raw_fallback.iter().map(|x| x * x).sum::<f32>() / self.raw_fallback.len() as f32).sqrt();
+            if rms >= 0.002 {
+                if let Ok(ws) = self._models.transcribe_raw(&self.raw_fallback, &self.lang, self.beam) {
+                    append(&ws, &mut out);
+                    out = out.trim().to_string();
+                }
+            }
+        }
+        out
     }
 
     pub fn seconds(&self) -> f32 {

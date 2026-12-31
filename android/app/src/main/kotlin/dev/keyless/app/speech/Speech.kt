@@ -8,23 +8,27 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import dev.keyless.app.data.Settings
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Turns microphone audio into text. All of it happens on one thread of its own, in the order it was asked for, so
- * audio can come in while the model is still loading. Answers come back on the main thread.
+ * audio can come in while the model is still loading. Incoming 50 ms mic chunks are coalesced into single batches so
+ * Zapformer models never flood the worker queue on mobile CPUs.
  */
 object Speech {
     private const val TAG = "Keyless"
     private const val RATE = 16_000
     private const val BEAM = 4
 
-    /**
-     * Audio heard before the language is picked. Of 200 English and Hindi recordings, 4 s told all apart and 3 s all
-     * but 5. An unsure pick waits for more, up to the second length.
-     */
+    /** Audio heard before the language is picked when multiple languages are chosen. */
     private const val DETECT_AFTER = 3 * RATE
     private const val DETECT_BY = 7 * RATE
     private const val SURE = .78f
+    private const val KU_SORANI = "ku-Sorani"
+    private const val KU_KURMANJI = "ku-Kurmanji"
+    /** TinyLID confidence below which we stick to Sorani instead of flipping randomly to Kurmanji. */
+    private const val KURMANJI_MIN_CONFIDENCE = .35f
 
     /** The model takes ~120 MB; it goes once nobody has dictated for this long. */
     private const val IDLE_MS = 5 * 60_000L
@@ -59,6 +63,8 @@ object Speech {
         internal var error: Throwable? = null
         internal var busyMs = 0L
         internal var shown = ""
+        internal val queue = ConcurrentLinkedQueue<FloatArray>()
+        internal val drainScheduled = AtomicBoolean(false)
         @Volatile internal var over = false
     }
 
@@ -111,6 +117,7 @@ object Speech {
     fun begin(t: Take) {
         work.removeCallbacks(unload)
         work.post {
+            take?.let { prev -> if (prev !== t) close(prev) }
             take = t
             attempt(t) {
                 val l = t.lang
@@ -123,6 +130,7 @@ object Speech {
     private fun open(t: Take, lang: String) {
         t.lang = lang
         t.handle = Native.start(engineFor(lang), lang, t.words.toTypedArray(), BEAM, t.live)
+        Log.i(TAG, "session started: lang=$lang live=${t.live} words=${t.words.size}")
     }
 
     private inline fun attempt(t: Take, f: () -> Unit) {
@@ -135,19 +143,46 @@ object Speech {
         }
     }
 
-    /** More audio. `pcm` belongs to the take from now on. */
+    /** More audio. Coalesces bursts into one JNI push so the worker thread never falls behind. */
     fun feed(t: Take, pcm: FloatArray) {
-        if (t.over) return
-        work.post {
-            if (take !== t) return@post
-            t.samples += pcm.size
-            attempt(t) {
-                if (t.handle == 0L) {
-                    t.held += pcm
-                    if (t.held.size >= t.heldNext) decide(t, false)
-                } else {
-                    hear(t, pcm)
-                }
+        if (t.over || pcm.isEmpty()) return
+        t.queue.offer(pcm)
+        if (t.drainScheduled.compareAndSet(false, true)) {
+            work.post {
+                t.drainScheduled.set(false)
+                drain(t)
+            }
+        }
+    }
+
+    private fun drain(t: Take) {
+        if (take !== t) return
+        val chunks = ArrayList<FloatArray>()
+        var total = 0
+        while (true) {
+            val c = t.queue.poll() ?: break
+            chunks.add(c)
+            total += c.size
+        }
+        if (total == 0) return
+        val merged = if (chunks.size == 1) {
+            chunks[0]
+        } else {
+            val out = FloatArray(total)
+            var off = 0
+            for (c in chunks) {
+                System.arraycopy(c, 0, out, off, c.size)
+                off += c.size
+            }
+            out
+        }
+        t.samples += merged.size
+        attempt(t) {
+            if (t.handle == 0L) {
+                t.held += merged
+                if (t.held.size >= t.heldNext) decide(t, false)
+            } else {
+                hear(t, merged)
             }
         }
     }
@@ -165,12 +200,23 @@ object Speech {
     /** Picks the language of the audio held so far and catches up on it. */
     private fun decide(t: Take, last: Boolean) {
         val p = FloatArray(1)
-        val lang = Native.detect(detector, t.held, t.held.size, t.candidates.toTypedArray(), p)
+        var lang = Native.detect(detector, t.held, t.held.size, t.candidates.toTypedArray(), p)
         if (!last && (lang == null || (p[0] < SURE && t.held.size < DETECT_BY))) {
             t.heldNext = t.held.size + RATE
             return
         }
-        if (lang == null) return // nobody spoke
+        if (lang == null) {
+            if (last && t.candidates.contains(KU_SORANI)) {
+                lang = KU_SORANI
+            } else {
+                return
+            }
+        }
+        // TinyLID frequently scores real Sorani speech below 15% and flips it to Kurmanji; default to Sorani unless confident.
+        if (lang == KU_KURMANJI && t.candidates.contains(KU_SORANI) && p[0] < KURMANJI_MIN_CONFIDENCE) {
+            Log.i(TAG, "overriding low-confidence $lang (${p[0]}) -> $KU_SORANI")
+            lang = KU_SORANI
+        }
         Log.i(TAG, "detected $lang (${p[0]})")
         open(t, lang)
         val pcm = t.held
@@ -184,6 +230,7 @@ object Speech {
         work.post {
             val at = SystemClock.elapsedRealtime()
             var text = ""
+            drain(t)
             attempt(t) {
                 if (t.handle == 0L && t.held.isNotEmpty()) decide(t, true)
                 if (t.handle != 0L) {
@@ -194,7 +241,7 @@ object Speech {
             }
             close(t)
             val s = t.samples.toFloat() / RATE
-            Log.i(TAG, "%.1f s of audio: %d ms while listening, %d ms at the end".format(s, t.busyMs, SystemClock.elapsedRealtime() - at))
+            Log.i(TAG, "%.1f s of audio: %d ms while listening, %d ms at the end, textLen=%d lang=%s".format(s, t.busyMs, SystemClock.elapsedRealtime() - at, text.length, t.lang))
             val r = if (t.error == null) Result(text, t.lang ?: t.candidates.first(), s) else null
             main.post { done(r) }
         }
@@ -202,10 +249,12 @@ object Speech {
 
     fun cancel(t: Take) {
         t.over = true
+        t.queue.clear()
         work.post { close(t) }
     }
 
     private fun close(t: Take) {
+        t.queue.clear()
         if (t.handle != 0L) Native.cancel(t.handle)
         t.handle = 0
         t.held = FloatArray(0)

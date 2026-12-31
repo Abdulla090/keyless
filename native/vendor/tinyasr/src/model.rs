@@ -1726,6 +1726,13 @@ impl Model {
                 if !theirs.is_empty() {
                     ids.retain(|&i| !w.pieces.get(i as usize).is_some_and(|p| p.chars().any(|c| theirs.contains(&c))));
                 }
+                if langs[k as usize].code.eq_ignore_ascii_case("ku-Sorani") {
+                    ids.retain(|&i| {
+                        i == 0 || !w.pieces.get(i as usize).is_some_and(|p| {
+                            !p.starts_with('<') && p.chars().any(|c| c.is_ascii_alphabetic())
+                        })
+                    });
+                }
                 let lw = match &jw {
                     Ok(q) => Weight::I8(QuantF::new(ids.len(), jdim, |j, p| q.code(ids[j] as usize, p), |j| q.scale(ids[j] as usize, 0))),
                     Err(jw) => {
@@ -2641,7 +2648,7 @@ impl<'m> Stream<'m> {
         if let Some(z) = &m.zap {
             // Sliding causal chunked window for Zapformer live streaming (memory-bounded to ~left_context + chunk)
             let step = 2 * m.chunk;
-            let max_f = 2 * (m.left + m.chunk) + 16;
+            let max_f = 2 * (m.left + m.chunk) + 13; // whole chunks + 13 front-end lookahead frames
             if self.zap_feats.is_empty() {
                 self.zap_feats.extend_from_slice(&feats[..win * BINS]);
             } else {
@@ -2659,6 +2666,8 @@ impl<'m> Stream<'m> {
             if take == 0 {
                 return Vec::new();
             }
+            // The last 2 output frames belong to the next, unfinished chunk (TinyASR #162).
+            let te = te.saturating_sub(2).max(take);
             let off = (te - take) * z.enc_dim;
             let slice = &enc[off..te * z.enc_dim];
             if self.keep_enc {

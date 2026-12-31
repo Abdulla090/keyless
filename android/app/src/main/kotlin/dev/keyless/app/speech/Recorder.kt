@@ -25,78 +25,119 @@ class Recorder(
 ) {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var on = false
+    @Volatile private var activeRecord: AudioRecord? = null
     private var loop: Thread? = null
     private var clip: ShortArray? = null
     private var heard = 0
     private var loud = -38.0
 
-    /** Needs RECORD_AUDIO. False when the microphone can't be opened. */
     @SuppressLint("MissingPermission")
-    fun start(): Boolean {
-        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    private fun openRecord(source: Int, bufferBytes: Int): AudioRecord? {
         val r = try {
-            AudioRecord(AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(min, RATE * 2))
+            AudioRecord(source, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferBytes)
         } catch (e: Exception) {
-            Log.e("Keyless", "no microphone", e)
-            return false
+            Log.w("Keyless", "mic source $source failed to construct", e)
+            return null
         }
         if (r.state != AudioRecord.STATE_INITIALIZED) {
-            r.release()
-            return false
+            Log.w("Keyless", "mic source $source not initialized")
+            runCatching { r.release() }
+            return null
         }
+        return try {
+            r.startRecording()
+            check(r.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+            r
+        } catch (e: Exception) {
+            Log.w("Keyless", "mic source $source failed to start", e)
+            runCatching { r.release() }
+            null
+        }
+    }
+
+    /** Needs RECORD_AUDIO. False when the microphone can't be opened. */
+    fun start(): Boolean {
+        val min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (min <= 0) return false
+        val bufferBytes = maxOf(min * 2, RATE * 2)
+        // Prefer VOICE_RECOGNITION; fall back to MIC on devices/ROMs where consecutive VOICE_RECOGNITION opens fail.
+        val r = openRecord(AudioSource.VOICE_RECOGNITION, bufferBytes)
+            ?: openRecord(AudioSource.MIC, bufferBytes)
+            ?: return false
+
+        activeRecord = r
         val watch = object : AudioManager.AudioRecordingCallback() {
             override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
                 configs.firstOrNull { it.clientAudioSessionId == r.audioSessionId }?.let { onSilenced(it.isClientSilenced) }
             }
         }
-        try {
-            r.startRecording()
-            check(r.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-        } catch (e: Exception) {
-            Log.e("Keyless", "the microphone did not start", e)
-            r.release()
-            return false
-        }
-        r.registerAudioRecordingCallback(main::post, watch)
+        runCatching { r.registerAudioRecordingCallback(main::post, watch) }
         on = true
+        heard = 0
+        loud = -38.0
+        var totalSamples = 0L
+        var peakSample = 0f
+
         loop = thread(name = "keyless-mic") {
             Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
             val buf = ShortArray(PIECE)
             clip = TestMic.clip(context)
             var failed = false
-            while (on) {
-                val n = r.read(buf, 0, PIECE)
-                if (n < 0) {
-                    failed = on
-                    break
+            try {
+                while (on) {
+                    val n = r.read(buf, 0, PIECE)
+                    if (n < 0) {
+                        failed = on
+                        break
+                    }
+                    if (n > 0) {
+                        totalSamples += n
+                        val p = piece(buf, n)
+                        if (p > peakSample) peakSample = p
+                    }
                 }
-                piece(buf, n)
+                // Drain whatever was already captured before stop completed.
+                while (!failed) {
+                    val n = r.read(buf, 0, PIECE, AudioRecord.READ_NON_BLOCKING)
+                    if (n <= 0) break
+                    totalSamples += n
+                    val p = piece(buf, n)
+                    if (p > peakSample) peakSample = p
+                }
+            } catch (e: Exception) {
+                if (on) {
+                    Log.e("Keyless", "mic read error", e)
+                    failed = true
+                }
+            } finally {
+                runCatching { r.unregisterAudioRecordingCallback(watch) }
+                runCatching {
+                    if (r.recordingState == AudioRecord.RECORDSTATE_RECORDING) r.stop()
+                }
+                runCatching { r.release() }
+                if (activeRecord === r) activeRecord = null
+                Log.i("Keyless", "mic released: samples=$totalSamples peak=$peakSample failed=$failed")
+                if (failed) main.post(onError)
             }
-            r.unregisterAudioRecordingCallback(watch)
-            try { r.stop() } catch (_: IllegalStateException) {}
-            // What was already recorded when the person tapped done: usually the end of the last word.
-            while (!failed) {
-                val n = r.read(buf, 0, PIECE, AudioRecord.READ_NON_BLOCKING)
-                if (n <= 0) break
-                piece(buf, n)
-            }
-            r.release()
-            if (failed) main.post(onError)
         }
         return true
     }
 
-    private fun piece(buf: ShortArray, n: Int) {
-        if (n == 0) return
+    private fun piece(buf: ShortArray, n: Int): Float {
+        if (n == 0) return 0f
         clip?.let { c ->
             for (i in 0 until n) buf[i] = c.getOrElse(heard + i) { 0 }
             heard += n
         }
         val f = FloatArray(n)
         var sum = 0.0
+        var peak = 0f
         for (i in 0 until n) {
-            f[i] = buf[i] / 32768f
-            sum += f[i] * f[i]
+            val v = buf[i] / 32768f
+            f[i] = v
+            val av = if (v < 0f) -v else v
+            if (av > peak) peak = av
+            sum += v * v
         }
         onAudio(f)
         // Phones record at very different volumes, so the bars are drawn against the loudest of the last seconds.
@@ -104,12 +145,19 @@ class Recorder(
         loud = maxOf(loud - .15, db, -38.0)
         val level = ((db - loud + RANGE_DB) / RANGE_DB).coerceIn(0.0, 1.0).toFloat()
         main.post { if (on) onLevel(level) }
+        return peak
     }
 
-    /** Stops, and returns once every sample has been handed over. */
+    /** Stops immediately, unblocking read(), and waits until AudioRecord is fully released. */
     fun stop() {
         on = false
-        loop?.join(500)
+        runCatching {
+            val r = activeRecord
+            if (r != null && r.recordingState == AudioRecord.RECORDSTATE_RECORDING) {
+                r.stop()
+            }
+        }
+        loop?.join(2000)
         loop = null
     }
 

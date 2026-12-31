@@ -94,7 +94,7 @@ class Strings {
   String get buttonHeading => ckb ? 'دوگمەی مایک' : 'Mic button';
   String get size => ckb ? 'قەبارە' : 'Size';
   String get livePreviewTitle => ckb ? 'پیشاندانی وشە لە کاتی قسەکردندا' : 'Show words as you speak';
-  String get livePreviewSub => ckb ? 'کەمێک باتری زیاتر بەکاردەهێنێت' : 'Uses a little more battery';
+  String get livePreviewSub => ckb ? 'ئارەزوومەندانە؛ خێرایی کەم دەکاتەوە و باتری زیاتر دەبات' : 'Optional; slower on phone CPUs and uses more battery';
   String get hapticsTitle => ckb ? 'لەرزین لە کاتی دەستلێدان' : 'Vibrate on tap';
   String get appHeading => ckb ? 'ئەپ' : 'App';
   String get uiLangTitle => ckb ? 'زمانی ڕووکار' : 'App language';

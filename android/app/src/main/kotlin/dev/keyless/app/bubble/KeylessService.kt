@@ -259,6 +259,7 @@ class KeylessService : AccessibilityService(), Bubble.Listener {
             if (r == null) return@end notice(if (ckb) "هەڵەیەک ڕوویدا، دووبارە هەوڵبدەرەوە" else "Something went wrong. Try again.")
             val text = Polish.clean(r.text, r.lang, Settings.removeFillers, Settings.normalizeKurdish)
             if (text.isEmpty()) {
+                Log.w("Keyless", "empty result: sec=${r.seconds} lang=${r.lang} loudest=$loudest silenced=$silenced rawLen=${r.text.length}")
                 val msg = when {
                     silenced -> if (ckb) "ئەپێکی تر مایکرۆفۆن بەکاردەهێنێت" else "Another app was using the microphone"
                     loudest == 0f -> if (ckb) "مایکرۆفۆن بێدەنگ بوو" else "The microphone was silent"
