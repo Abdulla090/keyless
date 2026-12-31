@@ -21,8 +21,11 @@ Keyless is in beta on Google Play, for Android 11 or newer on a 64-bit ARM phone
 
 In short, do these in order, with the Google account the Play Store uses on your phone:
 
-1. [Join the Google Group](https://groups.google.com/g/keyless). Google Play only lets members into the beta.
-2. [Become a tester](https://play.google.com/apps/testing/com.infiniteants.keyless) on Google Play.
+1. Open the [Google Group page](https://groups.google.com/g/keyless/about), tap "Join group" and confirm. If you
+   don't see that button, sign in first. Once you've joined, Google may say you don't have permission to access the
+   content. That's fine, you're in: go on to step 2.
+2. Open the [beta page](https://play.google.com/apps/testing/com.infiniteants.keyless) on Google Play and tap "Become a
+   tester".
 3. [Install Keyless](https://play.google.com/store/apps/details?id=com.infiniteants.keyless) from your phone. Updates
    arrive through Google Play.
 
