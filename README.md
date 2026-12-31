@@ -4,6 +4,8 @@ Speak instead of typing, in any Android app. A small mic button floats above the
 talk, tap done, and the text is typed where the cursor is. Everything runs on the phone, with Telegram's
 [TinyASR](https://github.com/dkaraush/tinyasr).
 
+**[Join the beta](https://adarshdubey.com/keyless)** · **[Watch the video](https://www.youtube.com/watch?v=Zw8OnzXVzRs)**
+
 ![Tap the mic button, talk, and the text is in the message](docs/dictation.png)
 
 - **Private.** Your voice never leaves the phone. The internet is used only to download languages.
@@ -14,15 +16,32 @@ talk, tap done, and the text is typed where the cursor is. Everything runs on th
 
 ## Install
 
-For Android 11 or newer, on a 64-bit phone.
+Keyless is in beta on Google Play, for Android 11 or newer on a 64-bit ARM phone. **Start at
+[adarshdubey.com/keyless](https://adarshdubey.com/keyless)**, which has the full guide and help if something goes wrong.
 
-1. Download the APK from the [latest release](https://github.com/inclinedadarsh/keyless/releases/latest) and open it.
-   Android asks you to allow installs from your browser the first time.
-2. Open Keyless, allow the microphone, and switch Keyless on under Accessibility.
-3. Open any chat, tap the text box, then the mic button.
+In short, do these in order, with the Google account the Play Store uses on your phone:
 
-If Android says "Restricted setting" at step 2, open Keyless's app info, tap the three dots, choose "Allow restricted
-settings", and try again. Android does this to apps that don't come from a store.
+1. [Join the Google Group](https://groups.google.com/g/keyless). Google Play only lets members into the beta.
+2. [Become a tester](https://play.google.com/apps/testing/com.infiniteants.keyless) on Google Play.
+3. [Install Keyless](https://play.google.com/store/apps/details?id=com.infiniteants.keyless) from your phone. Updates
+   arrive through Google Play.
+
+Please keep it installed and stay in the beta for at least 14 days, using it a few times a week.
+
+Then set it up:
+
+1. Open Keyless and allow the microphone.
+2. Tap "Open settings", read the page and tap "Agree". In the list, tap Keyless, switch it on and tap "Allow".
+3. Open any chat, tap the text box, tap the mic button, talk, and tap the check.
+
+If Google Play says "App not available" or "Item not found", check that you used the same account for every step. If you
+have only just joined, wait a while and try again.
+
+**Already have the APK from GitHub?** It is a separate app, so the beta won't replace it. Uninstall it, or you'll have
+two mic buttons. Its settings and history go with it.
+
+Found something broken or confusing? [Open an issue](https://github.com/inclinedadarsh/keyless/issues) with your phone
+model and the app you were typing in.
 
 ## Build
 
